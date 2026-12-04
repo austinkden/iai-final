@@ -1,0 +1,7 @@
+Jet Propulsion and Instrument Approach Systems
+
+Turbojet and turbofan engines generate forward thrust in accordance with Newton's Third Law by accelerating a large mass of air rearward. High-bypass turbofans move a greater volume of cooler bypass air to improve fuel efficiency and reduce noise.
+
+During precision instrument approaches, the Instrument Landing System (ILS) provides both lateral course guidance via the localizer and vertical descent path guidance via the glideslope.
+
+To avoid hazardous wake turbulence behind heavy jet aircraft, pilots should stay above the preceding aircraft's flight path and plan to land beyond its touchdown point.

@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 404 >>
+stream
+BT
+/F1 14 Tf
+72 720 Td
+(Aviation Aerodynamics Fundamentals) Tj
+0 -24 Td
+/F1 11 Tf
+(Four forces act on an aircraft in flight: lift, weight, thrust, and drag.) Tj
+0 -18 Td
+(Bernoulli's principle explains how faster airflow over a curved upper wing creates lower pressure.) Tj
+0 -18 Td
+(Exceeding the critical angle of attack \(~15 to 18 degrees\) causes airflow separation and an aerodynamic stall.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 443 >>
+stream
+BT
+/F1 14 Tf
+72 720 Td
+(Standard Atmosphere and Flight Instruments) Tj
+0 -24 Td
+/F1 11 Tf
+(International Standard Atmosphere sea-level pressure is 1013.25 hPa or 29.92 inHg at 15 degrees Celsius.) Tj
+0 -18 Td
+(The pitot-static system supplies ram air pressure to the airspeed indicator and static pressure to the altimeter.) Tj
+0 -18 Td
+(Transponder squawk 7700 indicates an emergency while 7600 indicates radio communications failure.) Tj
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000317 00000 n 
+0000000771 00000 n 
+0000000897 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1390
+%%EOF

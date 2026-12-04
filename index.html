@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#8859ff" />
+    <title>Soar — Aviation Flight Trivia</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('soar.themeMode');
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var effective =
+            pref === 'dark' || pref === 'light'
+              ? pref
+              : prefersDark
+                ? 'dark'
+                : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', effective);
+          root.classList.toggle('dark', effective === 'dark');
+          root.style.colorScheme = effective;
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              pref === 'dark' || pref === 'light' ? effective : 'light dark'
+            );
+          }
+        } catch (_err) {
+          /* Safe fallback when localStorage or matchMedia is restricted */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-primary focus:text-on-primary"
+    >
+      Skip to cockpit
+    </a>
+
+    <div id="app" data-testid="app-shell" class="app-shell bg-surface text-on-surface">
+      <header
+        id="app-top-bar"
+        class="shrink-0 bg-surface-container text-on-surface border-b border-outline-variant px-4 py-2 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="min-w-0">
+          <h1 class="font-display text-xl font-bold tracking-tight text-on-surface">
+            Soar
+          </h1>
+          <p class="text-xs text-on-surface-variant">
+            Aviation Flight Trivia
+          </p>
+        </div>
+
+        <div id="telemetry-bar" class="flex flex-wrap items-center gap-2"></div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            class="touch-target inline-flex items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-primary-container hover:text-on-primary-container m3-spring-effects px-3 text-sm font-medium"
+            aria-label="Toggle color theme"
+            aria-pressed="false"
+          >
+            Theme
+          </button>
+        </div>
+      </header>
+
+      <main
+        id="main-content"
+        tabindex="-1"
+        class="flex-1 min-h-0 flex flex-col gap-3 p-3 sm:p-4 overflow-y-auto"
+      >
+        <section
+          id="flight-stage"
+          aria-label="Flight horizon and telemetry"
+          class="app-flight-stage relative flex-1 min-h-[160px] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-level1 overflow-hidden flex items-center justify-center"
+        >
+          <p class="text-sm text-on-surface-variant">
+            Cockpit horizon standby
+          </p>
+        </section>
+
+        <section
+          id="cockpit-deck"
+          aria-label="Mission briefing and answer controls"
+          class="app-cockpit-deck shrink-0 rounded-xl bg-surface-container-low border border-outline-variant shadow-level1 p-4"
+        >
+          <p class="text-sm text-on-surface-variant">
+            Flight systems initializing...
+          </p>
+        </section>
+      </main>
+
+      <div id="modal-root"></div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

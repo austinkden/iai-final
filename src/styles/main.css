@@ -1,0 +1,250 @@
+@import "tailwindcss";
+@import "./m3-tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* Material 3 Expressive Color Roles (#8859ff Soar Violet) */
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+
+  --color-secondary: var(--md-sys-color-secondary);
+  --color-on-secondary: var(--md-sys-color-on-secondary);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+
+  --color-tertiary: var(--md-sys-color-tertiary);
+  --color-on-tertiary: var(--md-sys-color-on-tertiary);
+  --color-tertiary-container: var(--md-sys-color-tertiary-container);
+  --color-on-tertiary-container: var(--md-sys-color-on-tertiary-container);
+
+  --color-error: var(--md-sys-color-error);
+  --color-on-error: var(--md-sys-color-on-error);
+  --color-error-container: var(--md-sys-color-error-container);
+  --color-on-error-container: var(--md-sys-color-on-error-container);
+
+  --color-surface: var(--md-sys-color-surface);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-surface-dim: var(--md-sys-color-surface-dim);
+  --color-surface-bright: var(--md-sys-color-surface-bright);
+
+  --color-surface-container-lowest: var(--md-sys-color-surface-container-lowest);
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-surface-container-highest: var(--md-sys-color-surface-container-highest);
+
+  --color-outline: var(--md-sys-color-outline);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+
+  --color-inverse-surface: var(--md-sys-color-inverse-surface);
+  --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
+  --color-inverse-primary: var(--md-sys-color-inverse-primary);
+  --color-scrim: var(--md-sys-color-scrim);
+  --color-shadow: var(--md-sys-color-shadow);
+
+  /* Typography (zero-CDN local/system stack) */
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* M3 Expressive Shape Scale */
+  --radius-none: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-lg-increased: 20px;
+  --radius-xl: 28px;
+  --radius-xl-increased: 32px;
+  --radius-full: 9999px;
+
+  /* M3 Elevation Shadow Tokens */
+  --shadow-level0: var(--md-sys-elevation-level0);
+  --shadow-level1: var(--md-sys-elevation-level1);
+  --shadow-level2: var(--md-sys-elevation-level2);
+  --shadow-level3: var(--md-sys-elevation-level3);
+}
+
+:root {
+  /* Dynamic Mobile Viewport Defaults */
+  --app-height: 100dvh;
+  --keyboard-offset: 0px;
+
+  /* Native browser UI theming */
+  accent-color: var(--md-sys-color-primary);
+  scrollbar-color: var(--md-sys-color-outline) transparent;
+
+  /* M3 Elevation Shadows (Light) */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0px 1px 2px 0px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-level2: 0px 1px 2px 0px rgba(0, 0, 0, 0.3), 0px 2px 6px 2px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-level3: 0px 1px 3px 0px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15);
+
+  /* M3 Expressive Shape Scale Variables */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* M3 Expressive Spring Motion Tokens */
+  --md-sys-motion-spatial-fast-duration: 350ms;
+  --md-sys-motion-spatial-fast-easing: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-sys-motion-spatial-default-duration: 500ms;
+  --md-sys-motion-spatial-default-easing: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-sys-motion-spatial-slow-duration: 650ms;
+  --md-sys-motion-spatial-slow-easing: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+
+  --md-sys-motion-effects-fast-duration: 150ms;
+  --md-sys-motion-effects-fast-easing: cubic-bezier(0.31, 0.94, 0.34, 1);
+  --md-sys-motion-effects-default-duration: 200ms;
+  --md-sys-motion-effects-default-easing: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-sys-motion-effects-slow-duration: 300ms;
+  --md-sys-motion-effects-slow-easing: cubic-bezier(0.34, 0.88, 0.34, 1);
+
+  --md-sys-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --md-sys-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-fast: 150ms;
+  --md-sys-motion-duration-medium: 280ms;
+  --md-sys-motion-duration-long: 450ms;
+}
+
+:root[data-theme="dark"],
+:root.dark,
+[data-theme="dark"],
+.dark {
+  --md-sys-elevation-level1: 0px 1px 2px 0px rgba(0, 0, 0, 0.6), 0px 1px 3px 1px rgba(0, 0, 0, 0.3);
+  --md-sys-elevation-level2: 0px 1px 2px 0px rgba(0, 0, 0, 0.6), 0px 2px 6px 2px rgba(0, 0, 0, 0.3);
+  --md-sys-elevation-level3: 0px 1px 3px 0px rgba(0, 0, 0, 0.6), 0px 4px 8px 3px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-sys-motion-spatial-fast-duration: 0ms;
+    --md-sys-motion-spatial-fast-easing: linear;
+    --md-sys-motion-spatial-default-duration: 0ms;
+    --md-sys-motion-spatial-default-easing: linear;
+    --md-sys-motion-spatial-slow-duration: 0ms;
+    --md-sys-motion-spatial-slow-easing: linear;
+
+    --md-sys-motion-effects-fast-duration: 100ms;
+    --md-sys-motion-effects-fast-easing: linear;
+    --md-sys-motion-effects-default-duration: 120ms;
+    --md-sys-motion-effects-default-easing: linear;
+    --md-sys-motion-effects-slow-duration: 150ms;
+    --md-sys-motion-effects-slow-easing: linear;
+
+    --md-sys-motion-duration-fast: 0.01ms;
+    --md-sys-motion-duration-medium: 0.01ms;
+    --md-sys-motion-duration-long: 0.01ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    min-height: var(--app-height);
+    overscroll-behavior: none;
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  img,
+  video,
+  canvas {
+    max-inline-size: 100%;
+  }
+
+  /* Prevent iOS Safari zoom on input focus while preserving responsive sizing */
+  input,
+  textarea,
+  select {
+    font-size: max(1rem, 16px);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  height: var(--app-height);
+  max-height: var(--app-height);
+  min-height: 0;
+  overflow-x: hidden;
+}
+
+.m3-spring-spatial {
+  transition-property: transform, border-radius, box-shadow;
+  transition-duration: var(--md-sys-motion-spatial-default-duration);
+  transition-timing-function: var(--md-sys-motion-spatial-default-easing);
+}
+
+.m3-spring-effects {
+  transition-property: opacity, background-color, color, border-color;
+  transition-duration: var(--md-sys-motion-effects-default-duration);
+  transition-timing-function: var(--md-sys-motion-effects-default-easing);
+}
+
+.tabular-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.touch-target {
+  min-width: 48px;
+  min-height: 48px;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+}
+
+/* Virtual keyboard open ergonomics: compact flight stage so prompt + input stay visible */
+body.keyboard-open .app-flight-stage {
+  flex: 0 1 112px;
+  min-height: 88px;
+  transition: flex-basis var(--md-sys-motion-effects-default-duration)
+    var(--md-sys-motion-effects-default-easing);
+}
+
+body.keyboard-open .app-cockpit-deck {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

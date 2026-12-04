@@ -1,0 +1,7 @@
+Jet Propulsion and Instrument Approach Procedures
+
+A turbofan jet engine generates forward thrust in accordance with Newton's Third Law by accelerating a large mass of air rearward through the fan bypass duct and core exhaust nozzle.
+
+During precision instrument approaches, the Instrument Landing System (ILS) provides both lateral alignment via the localizer transmitter and vertical descent path guidance via the glideslope beam.
+
+Following heavy wide-body aircraft, pilots must avoid wake turbulence wingtip vortices by staying above the preceding aircraft's flight path and landing beyond its touchdown point.
