@@ -1,4 +1,4 @@
-export const GEMINI_GENERATE_ROUTE = '**/v1beta/models/gemini-2.5-flash:generateContent*';
+export const GEMINI_GENERATE_ROUTE = '**/v1beta/models/gemini-3.5-flash-lite:generateContent*';
 export const GEMINI_CATCHALL_ROUTE = 'https://generativelanguage.googleapis.com/**';
 
 export function wrapGeminiEnvelope(payloadObject) {
@@ -16,7 +16,7 @@ export function wrapGeminiEnvelope(payloadObject) {
           index: 0,
         },
       ],
-      modelVersion: 'gemini-2.5-flash',
+      modelVersion: 'gemini-3.5-flash-lite',
     }),
   };
 }
@@ -621,7 +621,7 @@ export async function installGeminiMock(page, options = {}) {
       if (request.method() !== 'POST') {
         violations.push(`Expected POST, got ${request.method()}`);
       }
-      if (!parsedUrl.pathname.endsWith('/v1beta/models/gemini-2.5-flash:generateContent')) {
+      if (!parsedUrl.pathname.endsWith('/v1beta/models/gemini-3.5-flash-lite:generateContent')) {
         violations.push(`Unexpected Gemini endpoint path: ${parsedUrl.pathname}`);
       }
       if (parsedUrl.searchParams.has('key')) {

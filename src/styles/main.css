@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./m3-tokens.css";
+@import "./typography.css";
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
@@ -47,8 +48,8 @@
   --color-shadow: var(--md-sys-color-shadow);
 
   /* Typography (zero-CDN local/system stack) */
-  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Google Sans Flex", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Google Sans Flex", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 
   /* M3 Expressive Shape Scale */

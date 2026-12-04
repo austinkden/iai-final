@@ -69,8 +69,8 @@
         </div>
 
         <div class="flex items-center gap-1 shrink-0">
-          <button id="mute-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-pressed="false" aria-label="Mute audio">🔊</button>
-          <button id="settings-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-label="Settings and API key">⚙</button>
+          <button id="mute-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-pressed="false" aria-label="Mute audio" data-icon="volume_up"></button>
+          <button id="settings-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-label="Settings and API key" data-icon="settings"></button>
           <button
             id="theme-toggle-btn"
             type="button"
@@ -103,7 +103,7 @@
             <div class="hud-gauge-label tabular-telemetry"><span id="alt-pct">65%</span><small id="alt-ft">19,500 ft</small></div>
           </div>
 
-          <div id="stall-banner" class="stall-banner" role="alert" hidden>STALL WARNING — PULL UP</div>
+          <div id="stall-banner" class="stall-banner" role="alert" hidden><span data-icon="warning" data-icon-size="16"></span> STALL WARNING — PULL UP</div>
           <div id="feedback-toast" class="feedback-toast" role="status" aria-live="polite" hidden></div>
         </section>
 
@@ -115,7 +115,7 @@
           <!-- Upload panel -->
           <div id="panel-upload" data-panel="upload">
             <label id="dropzone" for="file-input" data-testid="dropzone" class="dropzone m3-spring-effects" tabindex="0">
-              <span class="text-3xl" aria-hidden="true">✈</span>
+              <span class="dropzone-icon" data-icon="upload" data-icon-size="36"></span>
               <span class="font-display text-lg font-semibold">Load flight plan</span>
               <span class="text-sm text-on-surface-variant">Drop a PDF, DOCX, MD or TXT file, or tap to browse</span>
               <input id="file-input" type="file" accept=".pdf,.docx,.md,.txt" class="sr-only" />

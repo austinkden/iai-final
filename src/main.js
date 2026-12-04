@@ -1,6 +1,7 @@
 import './styles/main.css';
 import { initTheme } from './ui/themeManager.js';
 import { initMobileViewport } from './ui/viewportManager.js';
+import { icon, hydrateIcons } from './ui/icons.js';
 import { createSettingsStore } from './storage/settingsStore.js';
 import {
   FLIGHT_CONSTANTS,
@@ -25,7 +26,7 @@ function syncThemeToggleButton(btn, effectiveTheme) {
   const isDark = effectiveTheme === 'dark';
   btn.setAttribute('aria-pressed', String(isDark));
   btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-  btn.textContent = isDark ? '☀' : '☾';
+  btn.innerHTML = icon(isDark ? 'light_mode' : 'dark_mode');
 }
 
 function fmtTime(sec) {
@@ -45,6 +46,7 @@ function errMessage(err) {
 }
 
 export function bootstrapApp() {
+  hydrateIcons();
   const viewport = initMobileViewport();
   const store = createSettingsStore();
   const toggleBtn = $('theme-toggle-btn');
@@ -72,7 +74,7 @@ export function bootstrapApp() {
   const syncMute = (m) => {
     muteBtn.setAttribute('aria-pressed', String(m));
     muteBtn.setAttribute('aria-label', m ? 'Unmute audio' : 'Mute audio');
-    muteBtn.textContent = m ? '🔇' : '🔊';
+    muteBtn.innerHTML = icon(m ? 'volume_off' : 'volume_up');
   };
   syncMute(store.getMuted());
   const unlockAudio = () => audio?.unlock().catch(() => {});
@@ -183,7 +185,10 @@ export function bootstrapApp() {
 
   let toastTimer = 0;
   function toast(msg, kind) {
-    els.toast.textContent = msg;
+    els.toast.innerHTML = icon(kind === 'bad' ? 'close' : kind === 'ok' ? 'check' : 'flight', 18);
+    const span = document.createElement('span');
+    span.textContent = msg;
+    els.toast.append(span);
     els.toast.className = `feedback-toast ${kind || ''}`;
     els.toast.hidden = false;
     clearTimeout(toastTimer);
@@ -233,7 +238,7 @@ export function bootstrapApp() {
     flight = res.state;
     if (correct) audio?.playClimbChime();
     else audio?.playDiveWarning();
-    if (feedback) toast(`${correct ? '✓ Climb!' : '✗ Dive!'} ${feedback}`, correct ? 'ok' : 'bad');
+    if (feedback) toast(`${correct ? 'Climb!' : 'Dive!'} ${feedback}`, correct ? 'ok' : 'bad');
     if (res.events.includes('crashed') || flight.status === 'crashed') onCrash();
     else nextQuestion();
   }

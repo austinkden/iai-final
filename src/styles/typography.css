@@ -1,0 +1,87 @@
+/* ===== Google Sans Flex (self-hosted variable font) =====
+   Axes: wght 1–1000, wdth 25–151, opsz 6–144, slnt -10–0, GRAD 0–100, ROND 0–100 */
+@font-face {
+  font-family: "Google Sans Flex";
+  font-style: normal;
+  font-weight: 1 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  src: url("../assets/fonts/GoogleSansFlex-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  font-style: normal;
+  font-weight: 1 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  src: url("../assets/fonts/GoogleSansFlex-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Composable custom axes. Registered so they animate smoothly. */
+@property --fx-rond { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --fx-grad { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --fx-slnt { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  /* Light text on dark surfaces looks heavier, so light mode gets a bit more grade. */
+  --fx-grad: 20;
+}
+:root.dark, [data-theme="dark"] { --fx-grad: 0; }
+
+body,
+button, input, textarea, select {
+  font-family: var(--font-sans);
+  font-optical-sizing: auto; /* opsz follows font-size */
+  font-variation-settings: "ROND" var(--fx-rond), "GRAD" var(--fx-grad), "slnt" var(--fx-slnt);
+  transition: font-weight .2s cubic-bezier(.2,0,0,1), font-stretch .2s cubic-bezier(.2,0,0,1), --fx-rond .25s, --fx-grad .25s;
+}
+
+/* Headings: fully rounded, wide, heavy */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  --fx-rond: 100;
+  font-weight: 760;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+#app-top-bar h1 { font-weight: 850; font-stretch: 125%; letter-spacing: -0.02em; }
+#panel-gameover .font-display { font-weight: 920; font-stretch: 130%; }
+
+/* Question prompt: large optical size, softly rounded for readability */
+#question-text { --fx-rond: 60; font-weight: 560; font-stretch: 102%; font-variation-settings: "ROND" var(--fx-rond), "GRAD" var(--fx-grad), "slnt" 0, "opsz" 32; }
+
+/* Buttons & chips: rounded, weight swells on hover/press */
+.btn-filled, .btn-tonal, .btn-text, .chip { --fx-rond: 100; }
+.btn-filled, .btn-tonal, .btn-text { font-weight: 620; }
+:is(.btn-filled, .btn-tonal, .btn-text):hover { font-weight: 720; }
+:is(.btn-filled, .btn-tonal, .btn-text):active { font-weight: 800; font-stretch: 95%; }
+
+/* Inputs: gentle rounding */
+.m3-field :is(input, textarea), .m3-field label { --fx-rond: 30; }
+.m3-field :is(input, textarea):focus + label, .m3-field :is(input, textarea):not(:placeholder-shown) + label { font-weight: 650; }
+
+/* Telemetry: condensed, tabular instrument-style numerals */
+.tabular-telemetry {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  font-stretch: 78%;
+  font-weight: 680;
+  --fx-rond: 0;
+}
+.hud-gauge-label { font-stretch: 70%; font-weight: 800; }
+.hud-gauge-label small { font-stretch: 85%; font-weight: 500; }
+.stats-grid dd { font-stretch: 85%; font-weight: 820; --fx-rond: 50; }
+.stats-grid dt, .chip { font-stretch: 90%; font-weight: 560; }
+
+/* Alerts: italic-slanted, extra-wide and black for urgency */
+.stall-banner { --fx-slnt: -10; font-weight: 900; font-stretch: 140%; }
+.hud-gauge.is-stalling .hud-gauge-label { --fx-slnt: -10; font-weight: 950; }
+.feedback-toast { --fx-rond: 70; font-weight: 520; }
+
+.icon { display: block; flex: none; }
+.feedback-toast, .stall-banner { display: flex; align-items: center; gap: .5rem; }
+.feedback-toast[hidden], .stall-banner[hidden] { display: none; }
+.dropzone-icon { color: var(--md-sys-color-primary); }
+.dropzone:hover .dropzone-icon, .dropzone.is-dragover .dropzone-icon { color: inherit; }

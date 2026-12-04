@@ -51,7 +51,7 @@ function createErrorResponse(status, errorBody, headersObj = {}) {
 
 describe('GeminiClient', () => {
   it('exposes expected constants and endpoint URL', () => {
-    expect(DEFAULT_GEMINI_MODEL).toBe('gemini-2.5-flash');
+    expect(DEFAULT_GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
     expect(GEMINI_API_BASE).toBe('https://generativelanguage.googleapis.com/v1beta/models');
     expect(Object.isFrozen(GEMINI_ERROR_CODES)).toBe(true);
     expect(Object.values(GEMINI_ERROR_CODES)).toEqual([
@@ -62,11 +62,12 @@ describe('GeminiClient', () => {
       'INVALID_JSON_RESPONSE',
       'NETWORK_ERROR',
       'ABORTED',
+      'REQUEST_FAILED',
     ]);
 
     const client = new GeminiClient({ apiKey: 'test-key' });
     expect(client.getEndpointUrl()).toBe(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
     );
 
     const custom = new GeminiClient({ apiKey: 'test-key', model: 'gemini-2.5-pro' });
@@ -90,7 +91,7 @@ describe('GeminiClient', () => {
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
     );
     expect(url).not.toContain('AIzaTestKey123');
     expect(url).not.toContain('key=');

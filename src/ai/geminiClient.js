@@ -1,4 +1,4 @@
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export const GEMINI_ERROR_CODES = Object.freeze({
@@ -9,6 +9,7 @@ export const GEMINI_ERROR_CODES = Object.freeze({
   INVALID_JSON_RESPONSE: 'INVALID_JSON_RESPONSE',
   NETWORK_ERROR: 'NETWORK_ERROR',
   ABORTED: 'ABORTED',
+  REQUEST_FAILED: 'REQUEST_FAILED',
 });
 
 const SAFETY_FINISH_REASONS = new Set([
@@ -167,7 +168,18 @@ export class GeminiClient {
           ? apiError.message.trim()
           : null;
 
-      if (response.status === 400 || response.status === 401 || response.status === 403) {
+      const looksLikeKeyError =
+        response.status === 401 ||
+        response.status === 403 ||
+        /api[ _-]?key|API_KEY_INVALID|credential|unauthori[sz]ed|permission/i.test(apiMessage || '');
+      if (response.status === 400 && !looksLikeKeyError) {
+        throw new GeminiApiError(
+          GEMINI_ERROR_CODES.REQUEST_FAILED,
+          apiMessage || 'Gemini API rejected the request (HTTP 400).',
+          { status: 400, details: apiError ?? data ?? rawText },
+        );
+      }
+      if (looksLikeKeyError) {
         throw new GeminiApiError(
           GEMINI_ERROR_CODES.INVALID_API_KEY,
           apiMessage || `Invalid or unauthorized Gemini API key (HTTP ${response.status}).`,
