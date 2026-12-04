@@ -131,6 +131,7 @@ function shutdown() {
   server.close(() => {
     process.exit(0);
   });
+  server.closeAllConnections?.();
 }
 
 process.on('SIGINT', shutdown);

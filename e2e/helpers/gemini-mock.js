@@ -328,11 +328,11 @@ function tokenizeWords(text) {
 }
 
 function hasFuzzyToken(tokens, target, maxDistance = 2) {
+  const effectiveMax = target.length <= 6 ? Math.min(maxDistance, 1) : maxDistance;
   return tokens.some((token) => {
     if (token === target) return true;
-    if (Math.abs(token.length - target.length) > maxDistance) return false;
-    if (target.length <= 4) return levenshtein(token, target) <= 1;
-    return levenshtein(token, target) <= maxDistance;
+    if (Math.abs(token.length - target.length) > effectiveMax) return false;
+    return levenshtein(token, target) <= effectiveMax;
   });
 }
 
@@ -357,7 +357,10 @@ export function extractPlayerAnswerFromPrompt(promptText) {
 }
 
 const CONTRADICTORY_PATTERNS = [
-  /higher\s+pressure\s+on\s+top/i,
+  /(?:higher|greater|more)\s+(?:\w+\s+){0,3}pressure\s+(?:is\s+)?(?:on\s+top|above\s+(?:the\s+)?(?:wing|airfoil))/i,
+  /pressure\s+is\s+(?:higher|greater)\s+(?:on\s+top|above)/i,
+  /pressure\s+(?:on\s+top|above)(?:\s+of)?(?:\s+the)?(?:\s+(?:wing|airfoil))?\s+is\s+(?:higher|greater)/i,
+  /lower\s+(?:\w+\s+){0,3}pressure\s+(?:is\s+)?(?:under|beneath|below)\s+(?:the\s+)?(?:wing|airfoil)/i,
   /gravity\s+pushes\s+(?:the\s+)?(?:plane|aircraft|airplane)\s+up/i,
   /drag\s+creates\s+thrust/i,
   /weight\s+creates\s+lift/i,
@@ -391,6 +394,8 @@ const POSITIVE_CONCEPT_GROUPS = [
   },
 ];
 
+const POSITIVE_KEYWORD_SET = new Set(POSITIVE_CONCEPT_GROUPS.flatMap((group) => group.keywords));
+
 export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}) {
   const answer = String(userAnswer || '').trim();
   if (!answer) {
@@ -416,10 +421,25 @@ export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}
   }
 
   const tokens = tokenizeWords(answer);
+  const uniqueTokens = Array.from(new Set(tokens));
   const matchedConcepts = [];
+  const matchedAnswerTokens = new Set();
+
   for (const group of POSITIVE_CONCEPT_GROUPS) {
-    const hit = group.keywords.some((kw) => hasFuzzyToken(tokens, kw, 2));
-    if (hit) {
+    let groupHit = false;
+    for (const token of uniqueTokens) {
+      if (group.keywords.includes(token)) {
+        groupHit = true;
+        matchedAnswerTokens.add(token);
+      } else if (!POSITIVE_KEYWORD_SET.has(token)) {
+        const fuzzyHit = group.keywords.some((kw) => hasFuzzyToken([token], kw, 2));
+        if (fuzzyHit) {
+          groupHit = true;
+          matchedAnswerTokens.add(token);
+        }
+      }
+    }
+    if (groupHit) {
       matchedConcepts.push(group.label);
     }
   }
@@ -434,8 +454,11 @@ export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}
   }
 
   const isParaphraseOrFuzzyMatch =
-    matchedConcepts.length >= 1 && (tokens.length >= 4 || promptKeywordHits >= 1);
-  const isStrongMatch = matchedConcepts.length >= 2 || (matchedConcepts.length >= 1 && promptKeywordHits >= 2);
+    matchedConcepts.length >= 1 &&
+    (tokens.length >= 4 || matchedAnswerTokens.size >= 2 || (tokens.length >= 3 && promptKeywordHits >= 1));
+  const isStrongMatch =
+    matchedConcepts.length >= 2 ||
+    (matchedConcepts.length >= 1 && promptKeywordHits >= 2 && tokens.length >= 4);
 
   if (options.forceResult === true || isStrongMatch || isParaphraseOrFuzzyMatch) {
     return {
@@ -458,11 +481,17 @@ export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}
   };
 }
 
+const ERROR_CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Expose-Headers': 'Retry-After',
+};
+
 function buildErrorSpec(mode) {
   switch (mode) {
     case '401':
       return {
         status: 401,
+        headers: { ...ERROR_CORS_HEADERS },
         contentType: 'application/json',
         body: JSON.stringify({
           error: { code: 401, message: 'API key not valid.', status: 'UNAUTHENTICATED' },
@@ -471,6 +500,7 @@ function buildErrorSpec(mode) {
     case '403':
       return {
         status: 403,
+        headers: { ...ERROR_CORS_HEADERS },
         contentType: 'application/json',
         body: JSON.stringify({
           error: { code: 403, message: 'Permission denied / quota exceeded.', status: 'PERMISSION_DENIED' },
@@ -479,7 +509,7 @@ function buildErrorSpec(mode) {
     case '429':
       return {
         status: 429,
-        headers: { 'Retry-After': '2' },
+        headers: { ...ERROR_CORS_HEADERS, 'Retry-After': '2' },
         contentType: 'application/json',
         body: JSON.stringify({
           error: { code: 429, message: 'Resource exhausted.', status: 'RESOURCE_EXHAUSTED' },
@@ -488,6 +518,7 @@ function buildErrorSpec(mode) {
     case '500':
       return {
         status: 500,
+        headers: { ...ERROR_CORS_HEADERS },
         contentType: 'application/json',
         body: JSON.stringify({
           error: { code: 500, message: 'Internal error.', status: 'INTERNAL' },
@@ -496,6 +527,7 @@ function buildErrorSpec(mode) {
     case 'malformed-json':
       return {
         status: 200,
+        headers: { ...ERROR_CORS_HEADERS },
         contentType: 'application/json',
         body: JSON.stringify({
           candidates: [
@@ -509,11 +541,15 @@ function buildErrorSpec(mode) {
     case 'empty-candidates':
       return {
         status: 200,
+        headers: { ...ERROR_CORS_HEADERS },
         contentType: 'application/json',
         body: JSON.stringify({ candidates: [] }),
       };
     case 'missing-schema-fields':
-      return wrapGeminiEnvelope({ foo: 'bar' });
+      return {
+        ...wrapGeminiEnvelope({ foo: 'bar' }),
+        headers: { ...ERROR_CORS_HEADERS },
+      };
     default:
       return null;
   }
@@ -535,6 +571,7 @@ export async function installGeminiMock(page, options = {}) {
     gradeResultQueue: [...(options.gradeResultQueue || [])],
     calls: [],
     unexpectedCalls: [],
+    contractViolations: [],
   };
 
   // Register catch-all FIRST, then specific generateContent SECOND (LIFO evaluation).
@@ -630,8 +667,14 @@ export async function installGeminiMock(page, options = {}) {
 
       if (violations.length > 0) {
         callRecord.contractViolations = violations;
+        state.contractViolations.push({
+          method: request.method(),
+          url: rawUrl,
+          kind,
+          violations: [...violations],
+        });
         await route.abort('failed');
-        throw new Error(`Gemini request contract violation:\n  - ${violations.join('\n  - ')}`);
+        return;
       }
     }
 
@@ -693,9 +736,23 @@ export async function installGeminiMock(page, options = {}) {
     getQGenCalls: () => state.calls.filter((c) => c.kind === 'qgen'),
     getGradeCalls: () => state.calls.filter((c) => c.kind === 'grade'),
     getUnexpectedCalls: () => [...state.unexpectedCalls],
+    getContractViolations: () =>
+      state.contractViolations.map((entry) => ({
+        ...entry,
+        violations: [...entry.violations],
+      })),
+    assertNoContractViolations: () => {
+      if (state.contractViolations.length > 0) {
+        const formatted = state.contractViolations
+          .map((entry) => `${entry.method} ${entry.url} (${entry.kind}): ${entry.violations.join('; ')}`)
+          .join('\n  - ');
+        throw new Error(`Gemini request contract violation(s):\n  - ${formatted}`);
+      }
+    },
     clearCalls: () => {
       state.calls.length = 0;
       state.unexpectedCalls.length = 0;
+      state.contractViolations.length = 0;
     },
     setExpectedApiKey: (k) => {
       state.expectedApiKey = k;

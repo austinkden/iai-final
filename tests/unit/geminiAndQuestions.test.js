@@ -404,12 +404,46 @@ describe('generateQuestions', () => {
 
     const capped5 = await generateQuestions(client, 'Aviation handbook text', { maxQuestions: 5 });
     expect(capped5).toHaveLength(5);
+
+    const clampedZero = await generateQuestions(client, 'Aviation handbook text', {
+      maxQuestions: 0,
+    });
+    expect(clampedZero).toHaveLength(1);
+
+    const clampedNegative = await generateQuestions(client, 'Aviation handbook text', {
+      maxQuestions: -5,
+    });
+    expect(clampedNegative).toHaveLength(1);
+
+    const fallbackNaN = await generateQuestions(client, 'Aviation handbook text', {
+      maxQuestions: Number.NaN,
+    });
+    expect(fallbackNaN).toHaveLength(30);
+
+    const fallbackNull = await generateQuestions(client, 'Aviation handbook text', {
+      maxQuestions: null,
+    });
+    expect(fallbackNull).toHaveLength(30);
   });
 
   it('filters out MCQ and fill-in-the-blank items and normalizes remaining conceptual questions', async () => {
     expect(isDisallowedQuestionPrompt('Choose one: A) Lift B) Drag')).toBe(true);
     expect(isDisallowedQuestionPrompt('Select the answer: (a) Pitch (b) Roll')).toBe(true);
     expect(isDisallowedQuestionPrompt('A. Lift\nB. Thrust')).toBe(true);
+    expect(
+      isDisallowedQuestionPrompt('Identify the four forces:\n1) Lift\n2) Drag\n3) Thrust\n4) Weight'),
+    ).toBe(true);
+    expect(isDisallowedQuestionPrompt('Pick one: (1) Lift (2) Drag (3) Thrust (4) Weight')).toBe(
+      true,
+    );
+    expect(
+      isDisallowedQuestionPrompt('Select the correct force:\na. Lift\nb. Drag\nc. Thrust\nd. Weight'),
+    ).toBe(true);
+    expect(
+      isDisallowedQuestionPrompt('Which force acts upward?\n1. Lift\n2. Drag\n3. Thrust\n4. Weight'),
+    ).toBe(true);
+    expect(isDisallowedQuestionPrompt('Pick one: A. Lift B. Drag C. Thrust D. Weight')).toBe(true);
+    expect(isDisallowedQuestionPrompt('Pick one: 1. Lift 2. Drag 3. Thrust 4. Weight')).toBe(true);
     expect(isDisallowedQuestionPrompt('Option A is best for climb.')).toBe(true);
     expect(isDisallowedQuestionPrompt('Select one force acting on an airfoil.')).toBe(true);
     expect(isDisallowedQuestionPrompt('Which of the following increases induced drag?')).toBe(true);
@@ -419,6 +453,24 @@ describe('generateQuestions', () => {
     expect(isDisallowedQuestionPrompt('Too short')).toBe(true);
     expect(
       isDisallowedQuestionPrompt('Why does induced drag increase at lower airspeeds?'),
+    ).toBe(false);
+    expect(
+      isDisallowedQuestionPrompt(
+        'Explain why exceedances above 1.5g affect lift, and how 2.0x load factor changes stall speed?',
+      ),
+    ).toBe(false);
+    expect(
+      isDisallowedQuestionPrompt(
+        'Explain how a.m. atmospheric pressure shifts compare to afternoon thermal turbulence.',
+      ),
+    ).toBe(false);
+    expect(
+      isDisallowedQuestionPrompt("Compare Newton's 1st law and 2nd law in flight."),
+    ).toBe(false);
+    expect(
+      isDisallowedQuestionPrompt(
+        'Explain why QNH 1013.25 hPa and 29.92 inHg define standard sea-level pressure.',
+      ),
     ).toBe(false);
 
     const fetchMock = vi.fn(async () =>
@@ -443,6 +495,34 @@ describe('generateQuestions', () => {
             prompt: 'Which of the following controls aircraft pitch?',
             referenceFacts: 'The elevator controls pitch.',
             keyConcepts: ['elevator'],
+            difficulty: 'foundational',
+          },
+          {
+            id: 'bad-4',
+            prompt: 'Identify the four forces:\n1) Lift\n2) Drag\n3) Thrust\n4) Weight',
+            referenceFacts: 'Lift, weight, thrust, drag.',
+            keyConcepts: ['lift', 'drag'],
+            difficulty: 'foundational',
+          },
+          {
+            id: 'bad-5',
+            prompt: 'Select the correct force:\na. Lift\nb. Drag\nc. Thrust\nd. Weight',
+            referenceFacts: 'Lift opposes weight.',
+            keyConcepts: ['lift'],
+            difficulty: 'foundational',
+          },
+          {
+            id: 'bad-6',
+            prompt: 'Which force acts upward?\n1. Lift\n2. Drag\n3. Thrust\n4. Weight',
+            referenceFacts: 'Lift acts upward.',
+            keyConcepts: ['lift'],
+            difficulty: 'foundational',
+          },
+          {
+            id: 'bad-7',
+            prompt: 'Pick one: A. Lift B. Drag C. Thrust D. Weight',
+            referenceFacts: 'Lift acts upward.',
+            keyConcepts: ['lift'],
             difficulty: 'foundational',
           },
           {

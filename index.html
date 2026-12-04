@@ -61,13 +61,20 @@
           </p>
         </div>
 
-        <div id="telemetry-bar" class="flex flex-wrap items-center gap-2"></div>
+        <div id="telemetry-bar" class="flex flex-wrap items-center gap-2" aria-live="off">
+          <span class="chip" data-testid="tele-alt">ALT <b id="tb-alt" class="tabular-telemetry">--</b></span>
+          <span class="chip" data-testid="tele-spd">SPD <b id="tb-spd" class="tabular-telemetry">--</b></span>
+          <span class="chip" data-testid="tele-dist">DIST <b id="tb-dist" class="tabular-telemetry">--</b></span>
+          <span class="chip chip-accent" data-testid="tele-combo">COMBO <b id="tb-combo" class="tabular-telemetry">x1.00</b></span>
+        </div>
 
         <div class="flex items-center gap-1 shrink-0">
+          <button id="mute-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-pressed="false" aria-label="Mute audio">🔊</button>
+          <button id="settings-btn" type="button" class="icon-btn touch-target m3-spring-effects" aria-label="Settings and API key">⚙</button>
           <button
             id="theme-toggle-btn"
             type="button"
-            class="touch-target inline-flex items-center justify-center rounded-full bg-surface-container-high text-on-surface hover:bg-primary-container hover:text-on-primary-container m3-spring-effects px-3 text-sm font-medium"
+            class="icon-btn touch-target m3-spring-effects px-3 text-sm font-medium"
             aria-label="Toggle color theme"
             aria-pressed="false"
           >
@@ -84,11 +91,20 @@
         <section
           id="flight-stage"
           aria-label="Flight horizon and telemetry"
-          class="app-flight-stage relative flex-1 min-h-[160px] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-level1 overflow-hidden flex items-center justify-center"
+          class="app-flight-stage relative flex-1 min-h-[180px] rounded-xl bg-surface-container-lowest border border-outline-variant shadow-level1 overflow-hidden"
         >
-          <p class="text-sm text-on-surface-variant">
-            Cockpit horizon standby
-          </p>
+          <canvas id="flight-canvas" data-testid="flight-canvas" class="absolute inset-0 w-full h-full block" aria-hidden="true"></canvas>
+
+          <div class="hud-gauge" data-testid="altitude-gauge" role="meter" aria-label="Altitude" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65" id="alt-gauge">
+            <div class="hud-gauge-track">
+              <div id="alt-fill" class="hud-gauge-fill" style="height:65%"></div>
+              <div class="hud-gauge-stall" style="bottom:25%" title="Stall threshold"></div>
+            </div>
+            <div class="hud-gauge-label tabular-telemetry"><span id="alt-pct">65%</span><small id="alt-ft">19,500 ft</small></div>
+          </div>
+
+          <div id="stall-banner" class="stall-banner" role="alert" hidden>STALL WARNING — PULL UP</div>
+          <div id="feedback-toast" class="feedback-toast" role="status" aria-live="polite" hidden></div>
         </section>
 
         <section
@@ -96,13 +112,73 @@
           aria-label="Mission briefing and answer controls"
           class="app-cockpit-deck shrink-0 rounded-xl bg-surface-container-low border border-outline-variant shadow-level1 p-4"
         >
-          <p class="text-sm text-on-surface-variant">
-            Flight systems initializing...
-          </p>
+          <!-- Upload panel -->
+          <div id="panel-upload" data-panel="upload">
+            <label id="dropzone" for="file-input" data-testid="dropzone" class="dropzone m3-spring-effects" tabindex="0">
+              <span class="text-3xl" aria-hidden="true">✈</span>
+              <span class="font-display text-lg font-semibold">Load flight plan</span>
+              <span class="text-sm text-on-surface-variant">Drop a PDF, DOCX, MD or TXT file, or tap to browse</span>
+              <input id="file-input" type="file" accept=".pdf,.docx,.md,.txt" class="sr-only" />
+            </label>
+            <p id="upload-error" class="field-error mt-2" role="alert" hidden></p>
+          </div>
+
+          <!-- Loading panel -->
+          <div id="panel-loading" data-panel="loading" hidden>
+            <div class="flex items-center gap-3">
+              <div class="spinner" aria-hidden="true"></div>
+              <p id="loading-text" class="text-sm" role="status">Reading document…</p>
+            </div>
+          </div>
+
+          <!-- Question panel -->
+          <form id="panel-question" data-panel="question" hidden novalidate>
+            <p class="text-xs uppercase tracking-widest text-primary font-semibold">ATC · Question <span id="q-count">1</span></p>
+            <p id="question-text" data-testid="question-text" class="font-display text-lg leading-snug my-2" aria-live="polite"></p>
+            <div class="m3-field" id="answer-field">
+              <textarea id="answer-input" rows="2" placeholder=" " autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-describedby="answer-support"></textarea>
+              <label for="answer-input">Your answer</label>
+            </div>
+            <p id="answer-support" class="field-support">Type a full answer in your own words. Enter to transmit.</p>
+            <div class="flex gap-2 mt-2">
+              <button id="submit-btn" type="submit" class="btn-filled touch-target m3-spring-effects flex-1">Transmit</button>
+              <button id="skip-btn" type="button" class="btn-tonal touch-target m3-spring-effects">Skip</button>
+            </div>
+          </form>
+
+          <!-- Game over panel -->
+          <div id="panel-gameover" data-panel="gameover" data-testid="gameover" hidden>
+            <p class="font-display text-2xl font-bold text-error">Crash landing</p>
+            <dl class="stats-grid my-3">
+              <div><dt>Distance</dt><dd id="go-dist" class="tabular-telemetry"></dd></div>
+              <div><dt>Answered</dt><dd id="go-answered" class="tabular-telemetry"></dd></div>
+              <div><dt>Correct</dt><dd id="go-correct" class="tabular-telemetry"></dd></div>
+              <div><dt>Flight time</dt><dd id="go-time" class="tabular-telemetry"></dd></div>
+            </dl>
+            <div class="flex gap-2">
+              <button id="restart-btn" type="button" class="btn-filled touch-target m3-spring-effects flex-1">Fly again</button>
+              <button id="newdoc-btn" type="button" class="btn-tonal touch-target m3-spring-effects">New document</button>
+            </div>
+          </div>
         </section>
       </main>
 
-      <div id="modal-root"></div>
+      <dialog id="api-dialog" class="m3-dialog" aria-labelledby="api-dialog-title">
+        <form method="dialog" id="api-form" novalidate>
+          <h2 id="api-dialog-title" class="font-display text-xl font-semibold mb-1">Gemini API key</h2>
+          <p class="text-sm text-on-surface-variant mb-4">Soar runs entirely in your browser. Your key is stored only in this browser's localStorage and sent directly to Google.</p>
+          <div class="m3-field" id="api-field">
+            <input id="api-key-input" type="password" placeholder=" " autocomplete="off" spellcheck="false" />
+            <label for="api-key-input">API key</label>
+          </div>
+          <p id="api-support" class="field-support">Get one at aistudio.google.com/apikey</p>
+          <div class="flex justify-end gap-2 mt-4">
+            <button id="api-clear-btn" type="button" class="btn-text touch-target">Clear</button>
+            <button id="api-cancel-btn" type="button" class="btn-text touch-target">Cancel</button>
+            <button id="api-save-btn" type="submit" class="btn-filled touch-target m3-spring-effects">Save</button>
+          </div>
+        </form>
+      </dialog>
     </div>
 
     <script type="module" src="./src/main.js"></script>

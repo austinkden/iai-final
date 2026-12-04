@@ -49,8 +49,10 @@ export const GRADE_RESPONSE_SCHEMA = Object.freeze({
   required: ['isCorrect', 'score', 'feedback', 'matchedConcepts', 'missingConcepts'],
 });
 
-const MCQ_PAREN_OPTIONS_RE = /(?:^|\s)\(?[A-Da-d]\)\s+\S+[\s\S]*\(?[B-Db-d]\)\s+\S+/;
-const MCQ_MULTILINE_DOT_OPTIONS_RE = /(?:^|\n)\s*[A-D]\.\s+\S+[\r\n]+\s*[B-D]\.\s+\S+/;
+const MCQ_PAREN_OPTIONS_RE = /(?:^|\s)\(?[A-Da-d]\)\s+\S+[\s\S]*?\s\(?[B-Db-d]\)\s+\S+/;
+const MCQ_NUMBERED_PAREN_OPTIONS_RE = /(?:^|\s)\(?1\)\s+\S+[\s\S]*?\s\(?2\)\s+\S+/;
+const MCQ_DOT_OPTIONS_RE = /(?:^|\s)[A-Da-d]\.\s+\S+[\s\S]*?\s[B-Db-d]\.\s+\S+/;
+const MCQ_NUMBERED_DOT_OPTIONS_RE = /(?:^|\s)1\.\s+\S+[\s\S]*?\s2\.\s+\S+/;
 const MCQ_PHRASE_RE =
   /\b(?:option\s+[a-d]|select\s+one|multiple[\s-]choice|choose\s+(?:one|the\s+(?:best|correct)\s+(?:answer|option))|which\s+of\s+the\s+following)\b/i;
 const FILL_IN_BLANK_RE = /(?:_{3,}|\[blank\]|\(\s*blank\s*\)|\bfill\s+in\s+the\s+blank\b)/i;
@@ -66,7 +68,13 @@ export function isDisallowedQuestionPrompt(prompt) {
   if (MCQ_PAREN_OPTIONS_RE.test(trimmed)) {
     return true;
   }
-  if (MCQ_MULTILINE_DOT_OPTIONS_RE.test(trimmed)) {
+  if (MCQ_NUMBERED_PAREN_OPTIONS_RE.test(trimmed)) {
+    return true;
+  }
+  if (MCQ_DOT_OPTIONS_RE.test(trimmed)) {
+    return true;
+  }
+  if (MCQ_NUMBERED_DOT_OPTIONS_RE.test(trimmed)) {
     return true;
   }
   if (MCQ_PHRASE_RE.test(trimmed)) {
@@ -91,10 +99,15 @@ export async function generateQuestions(
     throw new Error('Document text must be a non-empty string.');
   }
 
-  const targetCount = Math.min(
-    Math.max(1, Math.floor(Number(maxQuestions) || MAX_QUESTIONS)),
-    MAX_QUESTIONS,
-  );
+  const numericMax =
+    maxQuestions === undefined ||
+    maxQuestions === null ||
+    (typeof maxQuestions === 'string' && maxQuestions.trim() === '')
+      ? NaN
+      : Number(maxQuestions);
+  const targetCount = Number.isFinite(numericMax)
+    ? Math.min(Math.max(1, Math.floor(numericMax)), MAX_QUESTIONS)
+    : MAX_QUESTIONS;
 
   let normalizedDoc = documentText.trim();
   let wasTruncated = false;
