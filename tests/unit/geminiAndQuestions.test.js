@@ -108,7 +108,7 @@ describe('GeminiClient', () => {
       temperature: 0.2,
       responseMimeType: 'application/json',
       responseSchema: { type: 'OBJECT', properties: { ok: { type: 'BOOLEAN' } } },
-      thinkingConfig: { thinkingBudget: 0 },
+      thinkingConfig: { thinkingLevel: 'minimal' },
     });
   });
 
@@ -356,7 +356,7 @@ describe('generateQuestions', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.generationConfig.temperature).toBe(0.2);
-    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
     expect(body.generationConfig.responseSchema).toEqual(QUESTION_RESPONSE_SCHEMA);
     expect(body.contents[0].parts[0].text).toContain(docText);
     expect(body.systemInstruction.parts[0].text).toMatch(/open-ended conceptual/i);
@@ -641,7 +641,7 @@ describe('gradeAnswer', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.generationConfig.temperature).toBe(0.2);
-    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'minimal' });
     expect(body.generationConfig.responseSchema).toEqual(GRADE_RESPONSE_SCHEMA);
     expect(body.systemInstruction.parts[0].text).toMatch(/spelling/i);
     expect(body.systemInstruction.parts[0].text).toMatch(/paraphrasing/i);

@@ -329,11 +329,25 @@ function tokenizeWords(text) {
 
 function hasFuzzyToken(tokens, target, maxDistance = 2) {
   const effectiveMax = target.length <= 6 ? Math.min(maxDistance, 1) : maxDistance;
+  const allowFuzzy = target.length >= 5 && !/^\d+$/.test(target);
   return tokens.some((token) => {
     if (token === target) return true;
+    if (!allowFuzzy || token.length < 5 || /^\d+$/.test(token)) return false;
     if (Math.abs(token.length - target.length) > effectiveMax) return false;
     return levenshtein(token, target) <= effectiveMax;
   });
+}
+
+function extractQuestionContextFromPrompt(promptText) {
+  const raw = String(promptText || '');
+  if (!raw.trim()) return '';
+  return raw
+    .replace(
+      /(?:^|\n)\s*(?:pilot(?:'s)?\s+answer|player(?:'s)?\s+answer|user(?:'s)?\s+answer|submitted\s+answer|student\s+answer|answer)\s*:[\s\S]*?(?=\n\s*(?:question|reference\s*facts?|key\s*concepts?|rubric)\s*:|$)/gi,
+      ''
+    )
+    .replace(/"(?:userAnswer|answer)"\s*:\s*"[^"]*"/gi, '')
+    .trim();
 }
 
 export function extractPlayerAnswerFromPrompt(promptText) {
@@ -361,14 +375,29 @@ const CONTRADICTORY_PATTERNS = [
   /pressure\s+is\s+(?:higher|greater)\s+(?:on\s+top|above)/i,
   /pressure\s+(?:on\s+top|above)(?:\s+of)?(?:\s+the)?(?:\s+(?:wing|airfoil))?\s+is\s+(?:higher|greater)/i,
   /lower\s+(?:\w+\s+){0,3}pressure\s+(?:is\s+)?(?:under|beneath|below)\s+(?:the\s+)?(?:wing|airfoil)/i,
-  /gravity\s+pushes\s+(?:the\s+)?(?:plane|aircraft|airplane)\s+up/i,
-  /drag\s+creates\s+thrust/i,
-  /weight\s+creates\s+lift/i,
+  /gravity\s+(?:pushes|pulls|lifts|raises|keeps|holds)\s+(?:the\s+)?(?:plane|aircraft|airplane|wing)\s+(?:up|upward|aloft)/i,
+  /gravity\s+(?:creates|generates|produces)\s+lift/i,
+  // Wrong four-force relationships (while keeping Lift<->Weight and Thrust<->Drag valid)
+  /(?:thrust|propulsion)\s+(?:always\s+|usually\s+|directly\s+)?(?:opposes|balances|counters|equals|offsets)\s+(?:the\s+)?(?:weight|gravity|lift)/i,
+  /(?:weight|gravity)\s+(?:always\s+|usually\s+|directly\s+)?(?:opposes|balances|counters|equals|offsets)\s+(?:the\s+)?(?:thrust|propulsion|drag)/i,
+  /(?:lift\s+(?:always\s+|usually\s+|directly\s+)?(?:opposes|balances|counters|equals|offsets)\s+(?:the\s+)?(?:drag|thrust)|drag\s+(?:always\s+|usually\s+|directly\s+)?(?:opposes|balances|counters|equals|offsets)\s+(?:the\s+)?(?:lift|weight|gravity))/i,
+  /(?:drag|weight|gravity)\s+(?:always\s+|usually\s+|directly\s+)?(?:creates|generates|produces|causes)\s+(?:the\s+)?(?:lift|thrust)/i,
+  // Wrong control-surface/axis pairings
+  /rudder\s+(?:always\s+|usually\s+|directly\s+)?(?:controls?|governs?)\s+(?:the\s+|aircraft\s+|airplane\s+)?(?:pitch|roll)/i,
+  /elevator\s+(?:always\s+|usually\s+|directly\s+)?(?:controls?|governs?)\s+(?:the\s+|aircraft\s+|airplane\s+)?(?:yaw|roll)/i,
+  /ailerons?\s+(?:always\s+|usually\s+|directly\s+)?(?:controls?|governs?)\s+(?:the\s+|aircraft\s+|airplane\s+)?(?:pitch|yaw)/i,
+  // Swapped squawk codes (guarding against matching across a valid "7700 is emergency and 7600 is radio" clause)
+  /\b7700\b(?:(?!\b7600\b|\bemergency\b)[^.,;\n]){0,30}\bradio\b/i,
+  /\b7600\b(?:(?!\b7700\b|\bradio\b)[^.,;\n]){0,30}\bemergency\b/i,
+  // Explicit causal negations of core mechanisms
+  /\b(?:do|does|did)\s+not\s+(?:create|generate|produce|cause|affect|reduce|increase|balance|oppose|control)\b/i,
+  /\b(?:doesn't|don't|didn't|never|cannot|can't)\s+(?:create|generate|produce|cause|affect|reduce|increase|balance|oppose|control)\b/i,
   /i\s+don'?t\s+know/i,
   /no\s+idea/i,
   /\bwrong\b/i,
   /\bincorrect\b/i,
-  /pull(?:s|ing)?\s+the\s+nose\s+up\s+to\s+recover\s+from\s+a?\s*stall/i,
+  /(?:pull(?:s|ing)?|pitch(?:es|ing)?|rais(?:e|es|ing))\s+(?:the\s+)?nose\s+up\s+(?:to\s+)?recover(?:s|ing)?\s+from\s+(?:a\s+)?stall/i,
+  /\b(?:magic|fairy\s+dust|elves|unicorns)\b/i,
 ];
 
 const POSITIVE_CONCEPT_GROUPS = [
@@ -382,7 +411,7 @@ const POSITIVE_CONCEPT_GROUPS = [
   },
   {
     label: 'aerodynamic lift & forces',
-    keywords: ['lift', 'upward', 'weight', 'thrust', 'drag', 'balance', 'balances'],
+    keywords: ['lift', 'upward', 'weight', 'thrust', 'drag', 'balance', 'balances', 'oppose', 'opposes'],
   },
   {
     label: 'stall recovery & control',
@@ -390,11 +419,302 @@ const POSITIVE_CONCEPT_GROUPS = [
   },
   {
     label: 'atmosphere & avionics',
-    keywords: ['pitot', 'static', '1013', '29.92', 'lapse', 'hypoxia', 'oxygen', '7700', '7600', 'localizer', 'glideslope', 'vortices', 'turbine', 'newton'],
+    keywords: [
+      'pitot',
+      'static',
+      'airspeed',
+      'ram',
+      'blockage',
+      'blocked',
+      'zero',
+      'indicator',
+      'altimeter',
+      'density',
+      'mach',
+      'tube',
+      'inlet',
+      '1013',
+      '29.92',
+      'lapse',
+      'hypoxia',
+      'oxygen',
+      '7700',
+      '7600',
+      'emergency',
+      'radio',
+      'transponder',
+      'squawk',
+      'localizer',
+      'glideslope',
+      'ils',
+      'vortices',
+      'turbine',
+      'turbofan',
+      'compressor',
+      'combustor',
+      'accelerates',
+      'newton',
+    ],
   },
 ];
 
 const POSITIVE_KEYWORD_SET = new Set(POSITIVE_CONCEPT_GROUPS.flatMap((group) => group.keywords));
+
+const DOMAIN_SHORT_WORDS = new Set(['yaw', 'ils', 'isa', 'ram']);
+
+const PROMPT_STOPWORDS = new Set([
+  'question',
+  'reference',
+  'facts',
+  'concepts',
+  'rubric',
+  'explain',
+  'describe',
+  'compare',
+  'contrast',
+  'define',
+  'what',
+  'when',
+  'where',
+  'which',
+  'while',
+  'with',
+  'from',
+  'that',
+  'this',
+  'they',
+  'their',
+  'there',
+  'these',
+  'those',
+  'have',
+  'does',
+  'into',
+  'onto',
+  'over',
+  'under',
+  'above',
+  'below',
+  'between',
+  'among',
+  'around',
+  'about',
+  'after',
+  'before',
+  'during',
+  'through',
+  'until',
+  'using',
+  'both',
+  'each',
+  'more',
+  'less',
+  'than',
+  'only',
+  'also',
+  'most',
+  'some',
+  'make',
+  'makes',
+  'many',
+  'such',
+  'even',
+  'your',
+  'work',
+  'together',
+  'happens',
+  'causes',
+  'affect',
+  'affects',
+  'acting',
+  'aircraft',
+  'airplane',
+  'plane',
+  'flight',
+  'pilot',
+  'pilots',
+  'system',
+  'flying',
+  'stays',
+  'open',
+  'true',
+  'false',
+]);
+
+// Common function words and plain explanatory prose connectors tolerated in natural-language paraphrases
+const COHESIVE_ENGLISH_WORDS = new Set([
+  ...PROMPT_STOPWORDS,
+  'the',
+  'and',
+  'for',
+  'are',
+  'was',
+  'were',
+  'can',
+  'could',
+  'would',
+  'should',
+  'will',
+  'may',
+  'might',
+  'must',
+  'not',
+  'but',
+  'yet',
+  'nor',
+  'all',
+  'any',
+  'few',
+  'one',
+  'two',
+  'three',
+  'four',
+  'high',
+  'low',
+  'air',
+  'up',
+  'down',
+  'out',
+  'off',
+  'near',
+  'away',
+  'back',
+  'side',
+  'top',
+  'bottom',
+  'front',
+  'rear',
+  'left',
+  'right',
+  'moves',
+  'move',
+  'moving',
+  'pulls',
+  'pull',
+  'pulling',
+  'pushes',
+  'push',
+  'pushing',
+  'drops',
+  'drop',
+  'rises',
+  'rise',
+  'falls',
+  'fall',
+  'reads',
+  'read',
+  'creates',
+  'create',
+  'creating',
+  'generates',
+  'generate',
+  'generating',
+  'produces',
+  'produce',
+  'producing',
+  'causes',
+  'cause',
+  'causing',
+  'reduces',
+  'reduce',
+  'reducing',
+  'increases',
+  'increase',
+  'increasing',
+  'decreases',
+  'decrease',
+  'decreasing',
+  'prevents',
+  'prevent',
+  'maintains',
+  'maintain',
+  'controls',
+  'control',
+  'controlling',
+  'recovers',
+  'recover',
+  'recovering',
+  'compares',
+  'compare',
+  'comparing',
+  'alerts',
+  'alert',
+  'signals',
+  'signal',
+  'indicates',
+  'indicate',
+  'requires',
+  'require',
+  'provides',
+  'provide',
+  'gives',
+  'give',
+  'keeps',
+  'keep',
+  'allows',
+  'allow',
+  'helps',
+  'help',
+  'becomes',
+  'become',
+  'turns',
+  'turn',
+  'adds',
+  'add',
+  'adding',
+  'lowering',
+  'pitching',
+  'raising',
+  'curved',
+  'upper',
+  'surface',
+  'steady',
+  'level',
+  'cruise',
+  'positive',
+  'negative',
+  'forward',
+  'rearward',
+  'lateral',
+  'vertical',
+  'horizontal',
+  'aerodynamic',
+  'ambient',
+  'total',
+  'partial',
+  'relative',
+  'effective',
+  'excessive',
+  'failure',
+  'guidance',
+  'centerline',
+  'descent',
+  'climb',
+  'speed',
+  'force',
+  'forces',
+  'law',
+  'third',
+  'according',
+  'because',
+  'since',
+  'therefore',
+  'thus',
+  'whereas',
+  'against',
+  'toward',
+  'towards',
+  'across',
+  'along',
+  'around',
+  'inside',
+  'outside',
+  'without',
+  'within',
+  'when',
+  'then',
+  'than',
+]);
 
 export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}) {
   const answer = String(userAnswer || '').trim();
@@ -444,23 +764,59 @@ export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}
     }
   }
 
-  // Also check overlap with question prompt / reference words in promptText
-  const promptTokens = tokenizeWords(promptText).filter((w) => w.length >= 5);
+  // Check overlap with question / reference / key concepts context (excluding Pilot Answer section)
+  const questionContext = extractQuestionContextFromPrompt(promptText);
+  const promptTokens = Array.from(
+    new Set(
+      tokenizeWords(questionContext).filter(
+        (w) => !PROMPT_STOPWORDS.has(w) && (w.length >= 4 || DOMAIN_SHORT_WORDS.has(w))
+      )
+    )
+  );
+  const hasPromptContext = promptTokens.length > 0;
+  const promptMatchedAnswerTokens = new Set();
   let promptKeywordHits = 0;
-  for (const kw of new Set(promptTokens)) {
-    if (hasFuzzyToken(tokens, kw, 1)) {
+  for (const kw of promptTokens) {
+    const matchedTok = uniqueTokens.find((tok) => hasFuzzyToken([tok], kw, 1));
+    if (matchedTok) {
       promptKeywordHits += 1;
+      promptMatchedAnswerTokens.add(matchedTok);
     }
   }
 
+  const passesPromptRelevance = !hasPromptContext || promptKeywordHits >= 1;
+
+  // Domain cohesion / anti-keyword-salad check: reject inputs dominated by unrelated nonsense tokens
+  const domainTokens = new Set([...matchedAnswerTokens, ...promptMatchedAnswerTokens]);
+  const unknownContentTokens = uniqueTokens.filter(
+    (tok) =>
+      tok.length >= 3 &&
+      !domainTokens.has(tok) &&
+      !COHESIVE_ENGLISH_WORDS.has(tok) &&
+      !/^\d+$/.test(tok)
+  );
+  const cohesionDenominator = domainTokens.size + unknownContentTokens.length;
+  const domainCohesionRatio =
+    cohesionDenominator > 0 ? domainTokens.size / cohesionDenominator : 0;
+  const hasDomainCohesion =
+    domainTokens.size >= 2 &&
+    (unknownContentTokens.length === 0 || domainCohesionRatio >= 0.65);
+
+  const hasMultiKeywordGrounding =
+    matchedAnswerTokens.size >= 2 || matchedConcepts.length >= 2;
   const isParaphraseOrFuzzyMatch =
-    matchedConcepts.length >= 1 &&
-    (tokens.length >= 4 || matchedAnswerTokens.size >= 2 || (tokens.length >= 3 && promptKeywordHits >= 1));
+    matchedConcepts.length >= 1 && hasMultiKeywordGrounding;
   const isStrongMatch =
     matchedConcepts.length >= 2 ||
-    (matchedConcepts.length >= 1 && promptKeywordHits >= 2 && tokens.length >= 4);
+    (matchedConcepts.length >= 1 &&
+      matchedAnswerTokens.size >= 2 &&
+      promptKeywordHits >= 2 &&
+      tokens.length >= 4);
 
-  if (options.forceResult === true || isStrongMatch || isParaphraseOrFuzzyMatch) {
+  if (
+    options.forceResult === true ||
+    (passesPromptRelevance && hasDomainCohesion && (isStrongMatch || isParaphraseOrFuzzyMatch))
+  ) {
     return {
       isCorrect: true,
       score: isStrongMatch ? 0.94 : 0.86,
@@ -469,6 +825,26 @@ export function evaluateSemanticAnswer(userAnswer, promptText = '', options = {}
         : 'Accepted semantic paraphrase / minor spelling tolerance.',
       matchedConcepts: matchedConcepts.length > 0 ? matchedConcepts : ['conceptual understanding'],
       missingConcepts: [],
+    };
+  }
+
+  if (matchedConcepts.length > 0 && !passesPromptRelevance) {
+    return {
+      isCorrect: false,
+      score: 0.2,
+      feedback: 'Answer mentions aviation concepts but does not address the current question.',
+      matchedConcepts: [],
+      missingConcepts: ['question-relevant explanation'],
+    };
+  }
+
+  if (matchedConcepts.length > 0 && !hasDomainCohesion) {
+    return {
+      isCorrect: false,
+      score: 0.15,
+      feedback: 'Answer lacks a coherent aviation explanation.',
+      matchedConcepts: [],
+      missingConcepts: ['coherent conceptual mechanism'],
     };
   }
 

@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
-    "tokens:gen": "node scripts/generate-m3-tokens.mjs"
+    "tokens:gen": "node scripts/generate-m3-tokens.mjs",
+    "source:extract": "node scripts/extract-us-history-source.mjs"
   },
   "dependencies": {
     "mammoth": "^1.8.0",

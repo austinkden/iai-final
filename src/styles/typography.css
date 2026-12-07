@@ -83,5 +83,3 @@ h1, h2, h3, .font-display {
 .icon { display: block; flex: none; }
 .feedback-toast, .stall-banner { display: flex; align-items: center; gap: .5rem; }
 .feedback-toast[hidden], .stall-banner[hidden] { display: none; }
-.dropzone-icon { color: var(--md-sys-color-primary); }
-.dropzone:hover .dropzone-icon, .dropzone.is-dragover .dropzone-icon { color: inherit; }

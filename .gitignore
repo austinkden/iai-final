@@ -7,3 +7,6 @@ test-results/
 .env.*
 *.local
 .DS_Store
+
+# Exceeds GitHub's 100 MB file limit (131 MB); kept locally for source:extract
+US_History_Textbook.pdf

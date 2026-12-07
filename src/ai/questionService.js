@@ -146,7 +146,7 @@ export async function generateQuestions(
     userPrompt,
     responseSchema: QUESTION_RESPONSE_SCHEMA,
     temperature: 0.2,
-    thinkingBudget: 0,
+    thinkingLevel: 'minimal',
     signal,
   });
 
@@ -258,7 +258,7 @@ export async function gradeAnswer(geminiClient, question, userAnswer, { signal }
     userPrompt,
     responseSchema: GRADE_RESPONSE_SCHEMA,
     temperature: 0.2,
-    thinkingBudget: 0,
+    thinkingLevel: 'minimal',
     signal,
   });
 

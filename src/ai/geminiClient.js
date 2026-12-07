@@ -65,7 +65,7 @@ export class GeminiClient {
     userPrompt,
     responseSchema,
     temperature = 0.2,
-    thinkingBudget = 0,
+    thinkingLevel = 'minimal',
     signal,
   } = {}) {
     if (signal?.aborted) {
@@ -102,7 +102,7 @@ export class GeminiClient {
         temperature,
         responseMimeType: 'application/json',
         ...(responseSchema != null ? { responseSchema } : {}),
-        thinkingConfig: { thinkingBudget },
+        thinkingConfig: { thinkingLevel },
       },
     };
 
